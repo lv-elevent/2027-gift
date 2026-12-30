@@ -195,6 +195,7 @@ photos:[
 {src:"assets/sel08-newyear-v1229z.webp",motif:"city",label:"12月31日 · 跨年夜",place:"跨年夜的江边",whisper:"烟花亮起来的时候我许了愿，没告诉你。其实就是明年还这样。",bubble:["boy","新年快乐"]}
 ],
 defaultPhoto:3,
+keepsakePhoto:3,
 premium:{voiceLetter:"",finalLetter:"苏晚：\n这一年攒下的，\n不只是一张张照片。\n是你那杯更甜的奶茶，\n雪夜里拍掉帽子上的雪，\n还有每次牵手，你都牵紧一点。\n2027 的第一张合照，\n位置我留好了。\n下一年，还要一起。",keepsakeCard:true}
 };
 function $(id){return document.getElementById(id)}
@@ -2777,11 +2778,11 @@ mapImg.onerror=function(){
 if(++tries<=2)setTimeout(function(){mapImg.src="assets/map-island-v1229z.webp?r="+tries},1500*tries);
 else mapFailed=true;
 };
-mapImg.onload=function(){mapFailed=false;mapPatches=null};
+mapImg.onload=function(){mapFailed=false;mapPatches=null;mapLayerKey=""};
 mapImg.src="assets/map-island-v1229z.webp";
 }
 var MAP={x:0,y:112,w:390,h:520,sy:.17,cropH:.76};
-var mapPatches=null,mapDesat=null,mapColor=null;
+var mapPatches=null,mapDesat=null,mapColor=null,mapLayerKey="";
 var charmed={},pendingCharm=-1,previewLit=-1;
 var charPos=null,walk=null,fxState=null,mapFx=[],footprints=[],walkedTrail=[];
 var charmSwing=[],ropeDip=0,ropeDipV=0,charmFly=null,jarPress=0,jarGlow=0;
@@ -2828,12 +2829,15 @@ MAP.h=Math.min(H-MAP.y-72,W*1.52);
 var ratio=MAP.h/MAP.w;
 MAP.cropH=Math.max(ratio*(780/1399),.78);
 MAP.sy=clamp(.552-MAP.cropH/2,0,1-MAP.cropH);
-mapPatches=null;
+if(Math.abs(old.w-MAP.w)>.5||Math.abs(old.h-MAP.h)>.5||Math.abs(old.sy-MAP.sy)>.0001||Math.abs(old.cropH-MAP.cropH)>.0001)mapPatches=null;
 charPos=charFrac?mapPt(charFrac):mapPt(PLAZA);
 if(walk&&walkFrac)walk.pts.forEach(function(q,i){q.p=mapPt(walkFrac[i])});
 }
 function buildMapLayers(){
 if(!mapImg.complete||!mapImg.naturalWidth)return false;
+var key=(mapImg.currentSrc||mapImg.src)+"|"+mapImg.naturalWidth+"x"+mapImg.naturalHeight+"|"+Math.round(MAP.w)+"x"+Math.round(MAP.h)+"|"+MAP.sy.toFixed(4)+"|"+MAP.cropH.toFixed(4)+"|"+DPR;
+if(mapPatches&&mapLayerKey===key)return true;
+mapLayerKey=key;
 var SS=clamp(DPR*1.5,2,3);
 var dw=Math.round(MAP.w*SS),dh=Math.round(MAP.h*SS);
 var srcW=mapImg.naturalWidth,srcH=Math.round(MAP.cropH*mapImg.naturalHeight);
@@ -4009,7 +4013,9 @@ showBubble("girl","这枚还没收集到呢",1700);
 }
 }
 }
+var FW_CAP=420;
 function burstFirework(x,y,shape){
+if(fireworks.length>FW_CAP)fireworks.splice(0,fireworks.length-FW_CAP);
 var cols=["#ffd166","#f28ba8","#8fd0c2","#a9c6e8","#f6a35c","#ff8fa3"];
 if(shape==="heart"||shape==="star"){
 var n2=54;
@@ -4125,17 +4131,39 @@ if(fwTimer<=0){fwTimer=1.15+Math.random()*.9;
 burstFirework(W*(.16+Math.random()*.68),H*(.09+Math.random()*.22))}
 drawFireworks(ctx,dt);
 }
+function fitCardText(x,text,maxW,base,weight,family){
+var size=base;
+while(size>15){x.font=weight+" "+size+"px "+family;
+if(x.measureText(text).width<=maxW)break;size-=1}
+x.font=weight+" "+size+"px "+family;return size;
+}
+function keepsakeIndex(){
+var first=-1;
+CONFIG.photos.forEach(function(_,i){if(first<0&&revealedSet[i])first=i});
+if(first>=0)return first;
+var k=(typeof CONFIG.keepsakePhoto==="number")?CONFIG.keepsakePhoto:CONFIG.defaultPhoto;
+return clamp(k|0,0,CONFIG.photos.length-1);
+}
+var blankSelfie=false;
 function makeBlankCard(img){
+var meta=null,selfie=!!(img&&img.naturalWidth);
+if(selfie)blankSelfie=true;
+if(!selfie){
+var ki=keepsakeIndex(),kimg=photoImgs[ki];
+if(kimg&&kimg.naturalWidth&&!photoFailed[ki]&&!kimg.dataset.fallback){img=kimg;meta=CONFIG.photos[ki]}
+else if(!photoFailed[ki]){var limg=loadPhoto(ki);
+if(limg&&!limg.naturalWidth)limg.addEventListener("load",function(){
+if(state==="finale"&&!blankSelfie)makeBlankCard(null)},{once:true})}
+}
 var cv=document.createElement("canvas");cv.width=560;cv.height=660;
 var x=cv.getContext("2d");
 x.fillStyle="#fffdf4";x.fillRect(0,0,560,660);
 x.fillStyle="#f6e7c9";x.fillRect(30,30,500,500);
 if(img&&img.naturalWidth){
-var conv=photoToBeads(img,54);
-var cw=500/conv.cols,ch=500/conv.rows,cell=Math.min(cw,ch)*1.02;
+var csc=Math.max(500/img.naturalWidth,500/img.naturalHeight);
+var csw=500/csc,csh=500/csc;
 x.save();x.beginPath();x.rect(30,30,500,500);x.clip();
-for(var r=0;r<conv.rows;r++)for(var c=0;c<conv.cols;c++)
-drawBead(x,30+(c+.5)*cw,30+(r+.5)*ch,cell,conv.grid[r][c],0);
+x.drawImage(img,(img.naturalWidth-csw)/2,Math.max(0,(img.naturalHeight-csh)*.22),csw,csh,30,30,500,500);
 x.restore();
 }else{
 x.fillStyle="rgba(150,108,58,.30)";
@@ -4151,15 +4179,21 @@ drawCharacter(x,"boy",560-34-14*11,336,11,{flat:true,smile:true,wave:"left",time
 var cols=["#f28ba8","#f2c14e","#6fb7c9","#6fae6a","#d63a4e"];
 for(var i=0;i<30;i++){drawBead(x,42+i*16.4,42,11.5,cols[i%5],1);drawBead(x,42+i*16.4,518,11.5,cols[(i+2)%5],1)}
 for(var j2=0;j2<27;j2++){drawBead(x,42,70+j2*16.4,11.5,cols[(j2+1)%5],1);drawBead(x,518,70+j2*16.4,11.5,cols[(j2+3)%5],1)}
-x.textAlign="center";x.fillStyle="#6d4c2a";
-x.font='700 33px "Songti SC","STSong","SimSun",serif';
-x.fillText(CONFIG.names+" · 2027.01.01",280,582);
-x.font='25px "KaiTi","STKaiti",serif';x.fillStyle="#97744c";
-x.fillText(img?"新年的第一张合照，熨好了":"这里留给我们新年的第一张合照",280,620);
-if(dexCount()>=3){x.font='21px "KaiTi","STKaiti",serif';x.fillStyle="#c98a3f";
-x.fillText("烫法图鉴集齐 · 亮面 布纹 闪粉",280,648)}
+x.textAlign="center";x.textBaseline="alphabetic";x.fillStyle="#6d4c2a";
+fitCardText(x,CONFIG.names+" \u00b7 2027.01.01",492,33,"700",'"Songti SC","STSong","SimSun",serif');
+x.fillText(CONFIG.names+" \u00b7 2027.01.01",280,574);
+x.fillStyle="#d63a4e";x.font="24px serif";
+x.fillText("\u2665 \u2665 \u2665",280,602);
+x.fillStyle="#97744c";
+var sub=selfie?"\u65b0\u5e74\u7684\u7b2c\u4e00\u5f20\u5408\u7167\uff0c\u71a8\u597d\u4e86 \u00b7 \u4e0b\u4e00\u5e74\uff0c\u8fd8\u8981\u4e00\u8d77"
+:(meta?meta.label+" \u00b7 "+meta.place+" \u00b7 \u4e0b\u4e00\u5e74\uff0c\u8fd8\u8981\u4e00\u8d77"
+:"\u8fd9\u91cc\u7559\u7ed9\u6211\u4eec\u65b0\u5e74\u7684\u7b2c\u4e00\u5f20\u5408\u7167");
+fitCardText(x,sub,492,24,"400",'"KaiTi","STKaiti","Kaiti SC",serif');
+x.fillText(sub,280,630);
+if(dexCount()>=3){x.font='18px "KaiTi","STKaiti",serif';x.fillStyle="#c98a3f";
+x.fillText("\u70eb\u6cd5\u56fe\u9274\u96c6\u9f50 \u00b7 \u4eae\u9762 \u5e03\u7eb9 \u95ea\u7c89",280,652)}
 $("blankImg").src=cv.toDataURL("image/jpeg",.88);
-$("blankHint").textContent=img?"长按存进相册 · 2027 第一张":"长按存进相册";
+$("blankHint").textContent=selfie?"\u957f\u6309\u5b58\u8fdb\u76f8\u518c \u00b7 2027 \u7b2c\u4e00\u5f20":"\u957f\u6309\u5b58\u8fdb\u76f8\u518c";
 }
 function stagePos(e){
 var rect=stage.getBoundingClientRect();
