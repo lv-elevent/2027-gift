@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>把我们带到 2027 · 定制配置页</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;color:#5f4126;background:repeating-linear-gradient(0deg,rgba(214,120,140,.07) 0 22px,transparent 22px 44px),repeating-linear-gradient(90deg,rgba(214,120,140,.07) 0 22px,transparent 22px 44px),linear-gradient(160deg,#f8edd6,#ecd7b2);min-height:100vh}
+header{text-align:center;padding:28px 16px 6px}h1{font-family:"Songti SC","STSong",serif;letter-spacing:.14em;margin:0 0 6px;font-size:26px}
+header p{margin:4px 0;color:#8a6238;font-size:14px}
+.wrap{max-width:1180px;margin:0 auto;padding:14px;display:grid;grid-template-columns:1fr 400px;gap:16px;align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+.card{background:rgba(255,252,244,.96);border-radius:18px;padding:18px;box-shadow:0 12px 30px rgba(110,72,30,.16),inset 0 0 0 1px rgba(185,138,78,.3);margin-bottom:16px}
+.card h2{margin:0 0 12px;font-family:"Songti SC","STSong",serif;font-size:18px;letter-spacing:.1em}
+label{display:block;margin:10px 0 4px;color:#8a6238;font-size:13px}
+input[type=text],textarea,select{width:100%;padding:10px;border:1px solid #d9bd8f;border-radius:10px;background:#fff;font:inherit;color:#5f4126}
+textarea{resize:vertical}.row{display:flex;gap:10px}.row>div{flex:1;min-width:0}
+.station{border:1px dashed #d9bd8f;border-radius:14px;padding:12px;margin-bottom:12px;background:#fffdf6}
+.station h3{margin:0 0 6px;font-size:15px}
+.station img{max-width:140px;max-height:140px;border-radius:10px;display:none;margin-top:8px;object-fit:cover}
+button{padding:11px 18px;border:0;border-radius:999px;background:#d63a4e;color:#fffdf4;font:inherit;cursor:pointer;margin:6px 8px 6px 0}
+button.ghost{background:#efe0c4;color:#6d4c2a}button:active{transform:scale(.96)}
+#status{color:#8a6238;font-size:13px;line-height:1.6;white-space:pre-wrap}
+#shareLink{word-break:break-all;font-size:12px;background:#fff;border:1px solid #d9bd8f;border-radius:10px;padding:10px;display:none}
+.preview{position:sticky;top:14px}.preview iframe{width:100%;height:640px;border:0;border-radius:18px;background:#f3e2c4;box-shadow:0 12px 30px rgba(110,72,30,.2)}
+@media(max-width:860px){.preview{position:static}.preview iframe{height:560px}}
+.note{font-size:13px;color:#8a6238;line-height:1.7}
+input[type=color]{width:100%;height:40px;border:1px solid #d9bd8f;border-radius:10px;background:#fff;padding:4px}
+</style>
+</head>
+<body>
+<header>
+<h1>把我们带到 2027</h1>
+<p>定制配置页 · 填名字、换照片、写悄悄话，生成你们自己的版本</p>
+<p>所有照片只在你的浏览器里处理，不上传任何服务器。</p>
+</header>
+<div class="wrap">
+<div>
+<div class="card">
+<h2>① 两个人</h2>
+<label>名字（格式：他 &amp; 她，木牌和信里都会用）</label>
+<input type="text" id="names" value="林屿 & 苏晚">
+<div class="row">
+<div><label>她的发色</label><input type="color" id="girlHair" value="#33261f"></div>
+<div><label>她的裙色</label><input type="color" id="girlDress" value="#f28ba8"></div>
+<div><label>他的外套</label><input type="color" id="boyTop" value="#dcc09a"></div>
+<div><label>他的裤色</label><input type="color" id="boyPants" value="#34343a"></div>
+</div>
+<div class="row">
+<div><label>开场先熨哪一站</label><select id="defaultPhoto"></select></div>
+<div><label>纪念卡用哪一站照片</label><select id="keepsakePhoto"></select></div>
+</div>
+</div>
+<div class="card">
+<h2>② 这一年的 8 个地方</h2>
+<p class="note">每站一张照片（会自动压缩），配日期签、地点、翻面悄悄话和到站气泡。不换照片就用演示图。</p>
+<div id="stations"></div>
+</div>
+<div class="card">
+<h2>③ 结尾的信</h2>
+<label>终章点开「写给你的信」看到的内容</label>
+<textarea id="letter" rows="8"></textarea>
+</div>
+<div class="card">
+<h2>④ 生成你们的版本</h2>
+<button id="btnLink">生成分享链接</button>
+<button id="btnDownload" class="ghost">下载定制版 index.html</button>
+<button id="btnJson" class="ghost">下载配置 JSON</button>
+<label>导入配置 JSON 继续编辑</label>
+<input type="file" id="importFile" accept="application/json,.json">
+<div id="shareLink"></div>
+<p id="status"></p>
+<p class="note">分享链接把文字配置编码进网址，照片太大时链接只带文字、照片用演示图；想要照片也跟着走，请用「下载定制版 index.html」，把下载的文件和 assets 文件夹一起放到任意静态托管（GitHub Pages 等）即可。下载定制版时本页会读取同目录的 index.html 作为模板；如果读取失败（比如直接双击打开本页），请按提示选择 index.html 文件。</p>
+<input type="file" id="templateFile" accept=".html,text/html" style="display:none">
+</div>
+</div>
+<div class="preview">
+<div class="card"><h2>实时预览</h2><iframe id="preview" title="预览"></iframe>
+<p class="note">预览需要 index.html 与本页在同一目录（本地起静态服务或部署后打开）。改任何字段，预览会自动刷新。</p></div>
+</div>
+</div>
+<script>
+"use strict";
+var MOTIFS=[["train","火车站"],["milktea","奶茶店"],["hotpot","火锅亭"],["cinema","电影院"],["beach","海边"],["park","公园"],["cabin","雪夜小木屋"],["city","夜晚城市"]];
+var DEFAULTS=[
+{label:"1月 · 出发",place:"城东火车站",whisper:"抱了很久，广播喊了三遍才松手。下次见面，不许再隔这么久了。",bubble:["girl","再抱一分钟"]},
+{label:"3月 · 奶茶店",place:"学校后门那家小店",whisper:"你那杯永远比我的甜。后来每次点单，我都先尝你的。",bubble:["boy","碰一下"]},
+{label:"4月 · 火锅亭",place:"宿舍楼下的老火锅",whisper:"毛肚涮八秒是你教的，冰饮碰杯也是你先举的。",bubble:["boy","八秒，好了"]},
+{label:"5月 · 电影院",place:"老城区的单厅影院",whisper:"电影演了什么我忘了，就记得爆米花你一桶我一桶。",bubble:["girl","你一桶我一桶"]},
+{label:"7月 · 海边",place:"坐了两小时车的那片海",whisper:"日落的时候你没说话，就把手牵紧了一点。我懂了。",bubble:["girl","看，日落"]},
+{label:"10月 · 公园",place:"河边步道",whisper:"你走路总晃手，晃着晃着，就把我手晃进你手里了。",bubble:["girl","牵紧点"]},
+{label:"12月 · 雪夜",place:"山脚下那间木屋",whisper:"雪下得那么大，你把我帽子上的雪拍掉，又抱得更紧了。",bubble:["boy","冷不冷"]},
+{label:"12月31日 · 跨年夜",place:"跨年夜的江边",whisper:"烟花亮起来的时候我许了愿，没告诉你。其实就是明年还这样。",bubble:["boy","新年快乐"]}];
+var photoData=[null,null,null,null,null,null,null,null];
+function $(id){return document.getElementById(id)}
+function status(t){$("status").textContent=t}
+var stWrap=$("stations");
+DEFAULTS.forEach(function(d,i){
+var div=document.createElement("div");div.className="station";
+div.innerHTML="<h3>第 "+(i+1)+" 站</h3>"
++"<div class='row'><div><label>地点造型</label><select id='motif"+i+"'>"
++MOTIFS.map(function(m){return "<option value='"+m[0]+"'"+(MOTIFS[i][0]===m[0]?" selected":"")+">"+m[1]+"</option>"}).join("")
++"</select></div><div><label>日期签</label><input type='text' id='label"+i+"'></div></div>"
++"<label>地点</label><input type='text' id='place"+i+"'>"
++"<label>悄悄话（照片背面）</label><textarea id='whisper"+i+"' rows='2'></textarea>"
++"<div class='row'><div><label>气泡谁说</label><select id='bubbleWho"+i+"'><option value='girl'>她</option><option value='boy'>他</option></select></div>"
++"<div><label>气泡台词</label><input type='text' id='bubbleText"+i+"'></div></div>"
++"<label>这一站的照片</label><input type='file' id='file"+i+"' accept='image/*'><img id='img"+i+"' alt='预览'>";
+stWrap.appendChild(div);
+$("label"+i).value=d.label;$("place"+i).value=d.place;$("whisper"+i).value=d.whisper;
+$("bubbleWho"+i).value=d.bubble[0];$("bubbleText"+i).value=d.bubble[1];
+$("file"+i).addEventListener("change",function(){loadPhoto(i,this.files&&this.files[0])});
+});
+["defaultPhoto","keepsakePhoto"].forEach(function(id){
+var sel=$(id);DEFAULTS.forEach(function(d,i){var o=document.createElement("option");o.value=i;o.textContent="第 "+(i+1)+" 站 · "+d.label;sel.appendChild(o)});sel.value=3;
+});
+$("letter").value="苏晚：\n这一年攒下的，\n不只是一张张照片。\n是你那杯更甜的奶茶，\n雪夜里拍掉帽子上的雪，\n还有每次牵手，你都牵紧一点。\n2027 的第一张合照，\n位置我留好了。\n下一年，还要一起。";
+function loadPhoto(i,file){
+if(!file)return;
+var url=URL.createObjectURL(file),img=new Image();
+img.onload=function(){
+var sc=Math.min(1,900/Math.max(img.naturalWidth,img.naturalHeight));
+var cv=document.createElement("canvas");
+cv.width=Math.max(1,Math.round(img.naturalWidth*sc));cv.height=Math.max(1,Math.round(img.naturalHeight*sc));
+cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+photoData[i]=cv.toDataURL("image/jpeg",.78);
+var pv=$("img"+i);pv.src=photoData[i];pv.style.display="block";
+URL.revokeObjectURL(url);
+status("第 "+(i+1)+" 站照片已压缩，约 "+Math.round(photoData[i].length/1024)+" KB（只存在本页，不上传）");
+schedulePreview();
+};
+img.onerror=function(){status("这张照片读不出来，换一张试试")};
+img.src=url;
+}
+function collect(withPhotos){
+return {
+names:$("names").value.trim()||"林屿 & 苏晚",
+girl:{hair:"ponytail",hairColor:$("girlHair").value,topColor:"#fff3df",dressColor:$("girlDress").value,glasses:false,pet:null},
+boy:{hair:"short",hairColor:"#2e2420",topColor:$("boyTop").value,pantsColor:$("boyPants").value,glasses:false,pet:null},
+photos:DEFAULTS.map(function(d,i){
+var ph={motif:$("motif"+i).value,label:$("label"+i).value,place:$("place"+i).value,
+whisper:$("whisper"+i).value,bubble:[$("bubbleWho"+i).value,$("bubbleText"+i).value]};
+if(withPhotos&&photoData[i])ph.src=photoData[i];
+return ph}),
+defaultPhoto:parseInt($("defaultPhoto").value,10)||0,
+keepsakePhoto:parseInt($("keepsakePhoto").value,10)||0,
+premium:{voiceLetter:"",finalLetter:$("letter").value,keepsakeCard:true}};
+}
+function encodeCfg(cfg){
+var s=btoa(unescape(encodeURIComponent(JSON.stringify(cfg))));
+return s.replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+var previewTimer=null;
+function schedulePreview(){
+clearTimeout(previewTimer);
+previewTimer=setTimeout(function(){
+$("preview").src="index.html#c="+encodeCfg(collect(true));
+},600);
+}
+document.addEventListener("input",schedulePreview);
+document.addEventListener("change",schedulePreview);
+schedulePreview();
+$("btnLink").addEventListener("click",function(){
+var full=encodeCfg(collect(true));
+var base=location.href.replace(/config\.html.*$/,"index.html").split("#")[0];
+var note="";
+if(full.length>7000){full=encodeCfg(collect(false));note="照片编码后链接太长（微信里容易被截断），这个链接只带文字配置、照片用演示图。照片也要带走请下载定制版 index.html。\n";}
+var link=base+"#c="+full;
+var box=$("shareLink");box.style.display="block";box.textContent=link;
+if(navigator.clipboard)navigator.clipboard.writeText(link).then(function(){status(note+"分享链接已复制，发给她就能打开你们的版本。")},function(){status(note+"链接在上方，手动复制即可。")});
+else status(note+"链接在上方，手动复制即可。");
+});
+function download(name,text,type){
+var blob=new Blob([text],{type:type||"text/html;charset=utf-8"});
+var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();
+setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+}
+$("btnJson").addEventListener("click",function(){
+download("pingdou-config.json",JSON.stringify(collect(true),null,2),"application/json");
+status("配置 JSON 已下载，之后可在本页导入继续编辑。");
+});
+function buildCustom(template){
+var cfg=collect(true);
+var marker="/* 配置页分享链接";
+var start=template.indexOf("var CONFIG={");
+var end=template.indexOf(marker);
+if(start<0||end<0){status("模板里没找到 CONFIG，请确认选的是本项目的 index.html。");return}
+var out=template.slice(0,start)+"var CONFIG="+JSON.stringify(cfg)+";\n"+template.slice(end);
+download("index.html",out);
+status("定制版 index.html 已下载。把它和 assets 文件夹一起部署到任意静态托管即可；照片已内嵌进文件。");
+}
+$("btnDownload").addEventListener("click",function(){
+fetch("index.html").then(function(r){if(!r.ok)throw new Error(r.status);return r.text()})
+.then(buildCustom)
+.catch(function(){
+status("读不到同目录的 index.html（直接双击打开本页时浏览器会拦）。请选择本项目的 index.html 文件：");
+$("templateFile").click();
+});
+});
+$("templateFile").addEventListener("change",function(){
+var f=this.files&&this.files[0];if(!f)return;
+f.text().then(buildCustom);
+});
+$("importFile").addEventListener("change",function(){
+var f=this.files&&this.files[0];if(!f)return;
+f.text().then(function(t){
+try{
+var cfg=JSON.parse(t);
+if(cfg.names)$("names").value=cfg.names;
+if(cfg.girl){if(cfg.girl.hairColor)$("girlHair").value=cfg.girl.hairColor;if(cfg.girl.dressColor)$("girlDress").value=cfg.girl.dressColor}
+if(cfg.boy){if(cfg.boy.topColor)$("boyTop").value=cfg.boy.topColor;if(cfg.boy.pantsColor)$("boyPants").value=cfg.boy.pantsColor}
+if(Array.isArray(cfg.photos))cfg.photos.forEach(function(ph,i){
+if(i>7||!ph)return;
+if(ph.motif)$("motif"+i).value=ph.motif;
+if(ph.label)$("label"+i).value=ph.label;
+if(ph.place)$("place"+i).value=ph.place;
+if(ph.whisper!==undefined)$("whisper"+i).value=ph.whisper;
+if(Array.isArray(ph.bubble)){$("bubbleWho"+i).value=ph.bubble[0]||"girl";$("bubbleText"+i).value=ph.bubble[1]||""}
+if(ph.src&&ph.src.indexOf("data:")===0){photoData[i]=ph.src;var pv=$("img"+i);pv.src=ph.src;pv.style.display="block"}
+});
+if(typeof cfg.defaultPhoto==="number")$("defaultPhoto").value=cfg.defaultPhoto;
+if(typeof cfg.keepsakePhoto==="number")$("keepsakePhoto").value=cfg.keepsakePhoto;
+if(cfg.premium&&cfg.premium.finalLetter)$("letter").value=cfg.premium.finalLetter;
+status("配置已导入，预览已刷新。");schedulePreview();
+}catch(e){status("导入失败："+e.message)}
+});
+});
+</script>
+</body>
+</html>

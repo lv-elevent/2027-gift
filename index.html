@@ -198,6 +198,22 @@ defaultPhoto:3,
 keepsakePhoto:3,
 premium:{voiceLetter:"",finalLetter:"苏晚：\n这一年攒下的，\n不只是一张张照片。\n是你那杯更甜的奶茶，\n雪夜里拍掉帽子上的雪，\n还有每次牵手，你都牵紧一点。\n2027 的第一张合照，\n位置我留好了。\n下一年，还要一起。",keepsakeCard:true}
 };
+/* 配置页分享链接：#c=<base64url(JSON)>，无 hash 时行为与原版完全一致 */
+try{var __m=location.hash.match(/#c=([A-Za-z0-9\-_]+)/);
+if(__m){var __b=__m[1].replace(/-/g,"+").replace(/_/g,"/");
+while(__b.length%4)__b+="=";
+var __cfg=JSON.parse(decodeURIComponent(escape(atob(__b))));
+if(__cfg&&typeof __cfg==="object"){
+if(typeof __cfg.names==="string"&&__cfg.names)CONFIG.names=__cfg.names;
+["girl","boy"].forEach(function(w){if(__cfg[w])Object.keys(CONFIG[w]).forEach(function(k){if(__cfg[w][k]!==undefined)CONFIG[w][k]=__cfg[w][k]})});
+if(Array.isArray(__cfg.photos)&&__cfg.photos.length)CONFIG.photos=__cfg.photos.slice(0,8).map(function(ph,i){
+var base=CONFIG.photos[i]||CONFIG.photos[0];ph=ph||{};
+return{src:ph.src||base.src,motif:ph.motif||base.motif,label:ph.label||base.label,place:ph.place||base.place,
+whisper:ph.whisper!==undefined?ph.whisper:base.whisper,bubble:Array.isArray(ph.bubble)?ph.bubble:base.bubble}});
+if(typeof __cfg.defaultPhoto==="number")CONFIG.defaultPhoto=Math.max(0,Math.min(CONFIG.photos.length-1,__cfg.defaultPhoto));
+if(typeof __cfg.keepsakePhoto==="number")CONFIG.keepsakePhoto=Math.max(0,Math.min(CONFIG.photos.length-1,__cfg.keepsakePhoto));
+if(__cfg.premium&&typeof __cfg.premium.finalLetter==="string")CONFIG.premium.finalLetter=__cfg.premium.finalLetter;
+}}}catch(e){}
 function $(id){return document.getElementById(id)}
 function clamp(v,a,b){return v<a?a:(v>b?b:v)}
 function lerp(a,b,t){return a+(b-a)*t}
