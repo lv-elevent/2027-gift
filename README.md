@@ -2,8 +2,8 @@
 
 把这一年走过的地方，拼成一张拼豆地图。亲手放下三颗心、盖纸、熨烫，两个拼豆小人活过来，陪你们走过 8 个地方：每一站熨开一张照片，翻面是一句只有两个人懂的悄悄话。集齐 8 枚挂件，豆罐升起，点一下夜空，烟花里走到 2027。
 
-> 在线演示：https://2027.pr-lens.xyz
-> 定制配置页：https://2027.pr-lens.xyz/config.html
+> 在线演示：https://lv-elevent.github.io/2027-gift/
+> 定制配置页：https://lv-elevent.github.io/2027-gift/config.html
 
 <img src="demo.gif" width="270" alt="演示：放豆熨烫、小人走地图、翻照片、终章烟花">
 
